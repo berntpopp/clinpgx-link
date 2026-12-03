@@ -558,7 +558,9 @@ def _create_database(
             (_canonical_json(manifest),),
         )
         connection.commit()
-        connection.execute("ANALYZE")
+        from genefoundry_core.sqlite_pool import finalize_readonly_db
+
+        finalize_readonly_db(connection)
         connection.commit()
         connection.execute("VACUUM")
     except Exception:

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.28] - 2026-12-03
+
+### Changed
+
+- Adopt `genefoundry-core` v0.2.0: apply read-only SQLite performance PRAGMAs (`query_only`, `temp_store=MEMORY`, `cache_size`, 64 MiB `mmap_size`), build-time `finalize_readonly_db()` (`ANALYZE` + `PRAGMA optimize`), and `DataVersionHeaderMiddleware` (`X-GF-Data-Version`).
+
 ## [0.1.27] - 2026-12-03
 
 ### Changed

@@ -454,6 +454,9 @@ def create_app(runtime_settings: Settings | None = None) -> FastAPI:
         expose_headers=["x-request-id"],
         max_age=600,
     )
+    from genefoundry_core.http_security import add_data_version_header
+
+    add_data_version_header(app, lambda: selected.expected_release_tag)
     app.add_middleware(ProtocolVersionMiddleware, path=selected.mcp_path)
     app.add_middleware(
         ExactHostOriginMiddleware,

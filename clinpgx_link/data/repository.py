@@ -61,6 +61,10 @@ class DatasetRepository(
         uri = f"file:{self.database.as_posix()}?mode=ro&immutable=1"
         self._connection = sqlite3.connect(uri, uri=True, check_same_thread=False)
         self._connection.row_factory = sqlite3.Row
+        self._connection.execute("PRAGMA query_only = ON")
+        self._connection.execute("PRAGMA temp_store = MEMORY")
+        self._connection.execute("PRAGMA cache_size = -4000")
+        self._connection.execute("PRAGMA mmap_size = 67108864")
         self._initialize_search_diagnostics(diagnostic_limits)
         self._snapshot_id = self._metadata("snapshot_id")
         self._release_tag = self._metadata("release_tag")
