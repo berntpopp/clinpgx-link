@@ -51,6 +51,10 @@ coverage.xml
 
 # Local data and database artifacts are not part of the application image.
 data
+datasets/
+corpus/
+output/
+outputs/
 *.db
 *.sqlite
 *.sqlite3
