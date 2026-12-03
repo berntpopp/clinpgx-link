@@ -2,7 +2,7 @@
 
 These five Python files are byte-identical copies of `docs/conformance/` from
 `berntpopp/genefoundry-router` commit
-`eefbb6136e458d3c2673e71e21daddac3aa32828`. Their immutable source/destination
+`c38f9b564241278ec723d4182f4e0f5f90963ea9`. Their immutable source/destination
 inventory and SHA-256 digests are recorded in
 `vendor/genefoundry/CONFORMANCE_SHA256`. The upstream MIT license is retained at
 `vendor/genefoundry/LICENSE`.

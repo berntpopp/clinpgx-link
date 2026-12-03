@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.27] - 2026-12-03
+
+### Changed
+
+- Re-vendored fleet transport and behaviour conformance probes from `genefoundry-router` v0.14.21 (`c38f9b5`), updated `CONTRACT_SHA256`, `CONFORMANCE_SHA256`, and CI fleet-contract pin to match, and hardened Docker and CI workflows.
+- Verified upstream ClinPGx dataset unchanged (`data-clinpgx-core-d91c0c4082f14706`).
+
 ## [0.1.26] - 2026-11-26
 
 ### Fixed

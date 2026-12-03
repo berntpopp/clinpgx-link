@@ -2,7 +2,7 @@
 
 `data-release-manifest.schema.json` is copied without modification from
 `berntpopp/genefoundry-router`, commit
-`eefbb6136e458d3c2673e71e21daddac3aa32828` (peeled `v0.14.12`), path
+`c38f9b564241278ec723d4182f4e0f5f90963ea9` (peeled `v0.14.21`), path
 `genefoundry_router/data/data-release-manifest.schema.json`.
 The upstream MIT license is retained alongside it.
 
