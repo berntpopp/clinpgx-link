@@ -138,7 +138,8 @@ def shape_rows(
     rows = response.value
     if not isinstance(rows, list):
         raise InvalidInputError("Shaping needs a row list.", field="shape")
-    keys = {*(shape.filter or {}), *(shape.fields or ()), shape.sort, shape.facet} - {None}
+    named = (*(shape.filter or {}), *(shape.fields or ()), shape.sort, shape.facet)
+    keys: set[str] = {key for key in named if key is not None}
     absent = sorted(k for k in keys if all(_atoms(row, k) is None for row in rows))
     order = list(range(len(rows)))
     meta: dict[str, Any] = {

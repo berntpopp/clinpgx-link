@@ -22,6 +22,8 @@ from clinpgx_link.exceptions import (
 )
 from clinpgx_link.models import SourceInfo
 
+#: Bytes the write-ahead log keeps after a checkpoint; one large body must not pin its size.
+_WAL_RETAINED_BYTES = 4 * 1024 * 1024
 _MIME_TOKEN = re.compile(r"[A-Za-z0-9!#$%&'*+.^_`|~-]{1,127}\Z")
 _MIME_QUOTED_VALUE = re.compile(r'"(?:[\x20-\x21\x23-\x5b\x5d-\x7e]|\\[\x20-\x7e])*"\Z')
 
@@ -97,6 +99,23 @@ def _prepare_database(path: Path) -> None:
         os.close(descriptor)
 
 
+def _storage_capacity(directory: Path) -> int | None:
+    """Return the bytes a cache may hold on this filesystem, or ``None`` when unknown.
+
+    Half is left free because a body is written to the write-ahead log before the database.
+    """
+    info = os.statvfs(directory)
+    return (info.f_blocks * info.f_frsize) // 2 or None
+
+
+def _capacity_error() -> RateLimitedError:
+    return RateLimitedError(
+        "Content cache is full of retained references.",
+        subtype="content_capacity",
+        hint="Retry after content expiry or increase the operator cache capacity.",
+    )
+
+
 class ContentStore:
     """Cache complete bodies, never evicting a live reference to admit new data.
 
@@ -120,12 +139,15 @@ class ContentStore:
         self._db = sqlite3.connect(path, timeout=5, check_same_thread=False)
         self._db.execute("PRAGMA journal_mode=WAL")
         self._db.execute("PRAGMA synchronous=FULL")
+        self._db.execute(f"PRAGMA journal_size_limit={_WAL_RETAINED_BYTES}")
         self._db.execute("""CREATE TABLE IF NOT EXISTS content (
             reference TEXT PRIMARY KEY, body BLOB NOT NULL, source TEXT NOT NULL,
             media_type TEXT NOT NULL, expires REAL NOT NULL)""")
         self._db.commit()
         self._lock = threading.RLock()
-        self._max_bytes = max_bytes
+        # The deployed cache is a small tmpfs. Filling it would also block expiry, which
+        # needs log space to delete, so the filesystem bounds the configured maximum.
+        self._max_bytes = min(max_bytes, _storage_capacity(path.parent) or max_bytes)
         self._max_entries = max_entries
         self._ttl = ttl_seconds
         self._clock = clock
@@ -158,18 +180,19 @@ class ContentStore:
                     "SELECT COUNT(*), COALESCE(SUM(length(body)), 0) FROM content"
                 ).fetchone()
                 if count >= self._max_entries or size + len(raw) > self._max_bytes:
-                    raise RateLimitedError(
-                        "Content cache is full of retained references.",
-                        subtype="content_capacity",
-                        hint="Retry after content expiry or increase the operator cache capacity.",
-                    )
+                    raise _capacity_error()
                 self._db.execute(
                     "INSERT INTO content VALUES (?, ?, ?, ?, ?)",
                     (reference, raw, serialized, media_type, now + self._ttl),
                 )
                 self._db.commit()
-            except Exception:
+            except Exception as exc:
                 self._db.rollback()
+                if (
+                    isinstance(exc, sqlite3.OperationalError)
+                    and exc.sqlite_errorcode == sqlite3.SQLITE_FULL
+                ):
+                    raise _capacity_error() from exc
                 raise
         return reference
 

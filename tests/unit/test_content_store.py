@@ -207,3 +207,33 @@ def test_two_connections_cannot_overbook_retention_capacity(tmp_path):
     assert stores[0].get(successful[0]).raw in {b"one", b"two"}
     for store in stores:
         store.close()
+
+
+def test_small_cache_filesystem_bounds_the_configured_capacity(tmp_path, monkeypatch):
+    """The deployed cache is a tmpfs smaller than the default capacity."""
+    from clinpgx_link.content import store as module
+    from clinpgx_link.exceptions import RateLimitedError
+
+    monkeypatch.setattr(module, "_storage_capacity", lambda _directory: 5)
+    store = module.ContentStore(tmp_path / "content.sqlite", max_bytes=1_000)
+    store.put(b"abc", source(b"abc"), "text/plain")
+    with pytest.raises(RateLimitedError) as caught:
+        store.put(b"defg", source(b"defg"), "text/plain")
+    assert caught.value.subtype == "content_capacity"
+    store.close()
+
+
+def test_full_cache_filesystem_is_a_typed_capacity_failure(tmp_path):
+    from clinpgx_link.content.store import ContentStore
+    from clinpgx_link.exceptions import RateLimitedError
+
+    store = ContentStore(tmp_path / "content.sqlite")
+    kept = store.put(b"kept", source(b"kept"), "text/plain")
+    pages = store._db.execute("PRAGMA page_count").fetchone()[0]
+    store._db.execute(f"PRAGMA max_page_count = {pages + 2}")
+    body = b"x" * 100_000
+    with pytest.raises(RateLimitedError) as caught:
+        store.put(body, source(body), "text/plain")
+    assert caught.value.subtype == "content_capacity"
+    assert store.get(kept).raw == b"kept"
+    store.close()

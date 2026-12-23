@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.29] - 2026-12-23
+
+### Fixed
+
+- Limit the content cache to half of its filesystem. The deployed 64 MiB tmpfs could fill below the configured 512 MiB maximum, after which live reads failed as `internal` and expired entries could no longer be deleted.
+- Report a full cache filesystem as `rate_limited` (`content_capacity`) instead of `internal`.
+- Keep at most 16 MiB of source bytes decoded in memory. The former bound, the 512 MiB disk cache maximum, could exceed the container memory limit.
+- Correct the documented cache defaults.
+
+### Changed
+
+- Adopt `genefoundry-core` 0.2.1 (installed from a commit-pinned URL), refresh the locked dependencies and bump `github/codeql-action` to v4.39.6.
+
 ## [0.1.28] - 2026-12-03
 
 ### Changed

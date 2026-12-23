@@ -28,6 +28,9 @@ from clinpgx_link.exceptions import (
 )
 from clinpgx_link.models import SourceInfo, SourceResponse
 
+#: Source bytes whose decoded values stay in memory. Decoded JSON takes several times its
+#: source size, so the on-disk cache maximum would exceed the container memory limit.
+_DECODED_CACHE_MAX_BYTES = 16 * 1024 * 1024
 _RETRYABLE_STATUS = frozenset({429, 502, 503, 504})
 _REDIRECT_STATUS = frozenset({301, 302, 303, 307, 308})
 _COLLECTION_PATHS = frozenset(
@@ -176,7 +179,7 @@ class ClinPGxClient:
         self._scheduler = scheduler or RequestScheduler(settings.api_requests_per_second)
         self._cache = ResponseCache(
             max_entries=settings.cache_max_entries,
-            max_bytes=settings.cache_max_bytes,
+            max_bytes=min(settings.cache_max_bytes, _DECODED_CACHE_MAX_BYTES),
             ttl_seconds=settings.cache_ttl_seconds,
         )
         self._closed = False

@@ -31,9 +31,9 @@ uv run clinpgx-link config
 | `CLINPGX_EXPECTED_SNAPSHOT` | `None` | Optional required SHA-256 digest (`sha256:...`) of the pinned snapshot. Required in production mode. |
 | `CLINPGX_EXPECTED_RELEASE_TAG` | `None` | Immutable selected data release tag; required in production mode. |
 | `CLINPGX_EXPECTED_RUNTIME_DIGEST` | `None` | Runtime-v1 identity digest (`sha256:...`) of the installed generation; required in production mode. Distinct from the SQLite snapshot ID. |
-| `CLINPGX_CACHE_MAX_BYTES` | `268435456` | Maximum cache capacity in bytes (default 256 MiB). |
-| `CLINPGX_CACHE_MAX_ENTRIES` | `10000` | Maximum number of stored content records. |
-| `CLINPGX_CACHE_TTL_SECONDS` | `86400` | Wall-clock time-to-live for cached upstream responses (default 24h). |
+| `CLINPGX_CACHE_MAX_BYTES` | `536870912` | Maximum content cache capacity in bytes (default 512 MiB), further limited to half of the filesystem that holds `CLINPGX_CACHE_ROOT`. At most 16 MiB of source bytes stay decoded in memory. |
+| `CLINPGX_CACHE_MAX_ENTRIES` | `512` | Maximum number of stored content records. |
+| `CLINPGX_CACHE_TTL_SECONDS` | `3600` | Wall-clock time-to-live for cached upstream responses (default 1h). |
 
 ## Upstream Sources
 

@@ -515,7 +515,10 @@ def test_http_mcp_suppresses_native_fastmcp_spans_before_hostile_dispatch(
     captured = capsys.readouterr()
     assert unknown.status_code == 200
     assert unknown.json()["result"]["structuredContent"]["error_code"] == "not_found"
-    assert invalid.status_code == 400
+    # MCP SDK 2.4 answers bad params in a well-formed envelope with 200 and a JSON-RPC error.
+    assert invalid.status_code == 200
+    assert invalid.json()["error"]["code"] == -32602
+    assert "result" not in invalid.json()
     assert hostile_name not in unknown.text + invalid.text + captured.out + captured.err
     assert hostile_error not in unknown.text + invalid.text + captured.out + captured.err
     assert span_starts == []
