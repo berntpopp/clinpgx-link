@@ -420,3 +420,17 @@ def test_scheduler_cannot_be_configured_above_source_limit(rate):
 
     with pytest.raises(InvalidInputError):
         RequestScheduler(rate)
+
+
+async def test_decoded_values_never_use_the_disk_cache_maximum(tmp_path):
+    """Decoded JSON lives in process memory, which is far smaller than the disk cache."""
+    from clinpgx_link.api.client import ClinPGxClient
+    from clinpgx_link.config import Settings
+
+    settings = Settings(cache_root=tmp_path / "cache")
+    client = ClinPGxClient(settings)
+    try:
+        assert client._cache._max_bytes < settings.cache_max_bytes
+        assert client._cache._max_bytes == 16 * 1024 * 1024
+    finally:
+        await client.close()

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "clinpgx-link"
-version = "0.1.28"
+version = "0.1.29"
 description = "A research-only MCP server for public ClinPGx data and source evidence."
 authors = [{ name = "Bernt Popp" }]
 license = { text = "MIT" }
@@ -22,7 +22,7 @@ classifiers = [
 dependencies = [
     "fastapi>=0.140.0,<1.0.0",
     "fastmcp>=4.2.2,<5.0.0",
-    "genefoundry-core>=0.2.0,<1.0.0",
+    "genefoundry-core>=0.2.1,<1.0.0",
     "httpx>=0.28.0,<1.0.0",
     "ijson>=3.4,<4",
     "jsonschema>=4.26,<5",
@@ -63,7 +63,7 @@ Repository = "https://github.com/berntpopp/clinpgx-link"
 Issues = "https://github.com/berntpopp/clinpgx-link/issues"
 
 [tool.uv.sources]
-genefoundry-core = { url = "https://github.com/berntpopp/genefoundry-core/releases/download/v0.2.0/genefoundry_core-0.2.0-py3-none-any.whl" }
+genefoundry-core = { url = "https://raw.githubusercontent.com/berntpopp/genefoundry-core/589c61580e00693ee30fa4db22d5f4625de86009/wheels/genefoundry_core-0.2.1-py3-none-any.whl" }
 
 [tool.hatch.build.targets.wheel]
 packages = ["clinpgx_link"]
