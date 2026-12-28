@@ -19,17 +19,17 @@ strict source attribution and integrity.
 ## Immutable ClinPGx Core Release
 
 The production snapshot is distributed as the immutable GitHub release
-`data-clinpgx-core-d91c0c4082f14706`. It contains 15 ClinPGx datasets, 624,516 records,
-714 source members, and 3,179,953 memberships under database schema `1.0.0`. Its source
-manifest digest is `88d6d19c4acd88689139b35a09959a154ccca0e4eabf01bc94aabd2260980e4a`;
+`data-clinpgx-core-8e39f57484efde75`. It contains 15 ClinPGx datasets, 625,820 records,
+701 source members, and 3,189,676 memberships under database schema `1.0.0`. Its source
+manifest digest is `58390bba2e7642110bd807286ab4ff72a770a7ff141319ddde0f30dae7c71294`;
 the published `clinpgx-core.tar.zst` digest is
-`6b2fdb4a6b4a975de8c7cd58c17a99c5e96c8bc42c088c2393c5b037a6431446`, and the published
+`1471b6f6cc2fd79fce1b13e6763245d27de8738bff93f2cbcbba5773900e60a8`, and the published
 `data-release-manifest.json` digest is
-`2db0287d6edf47368fd5833670026cd1264e80f5d23ce82c5dfc262406e5a351`. The release also
+`8e30047da1b4462e43f8a41ca985fe329a84810e066cf56655fc6e72becefebc`. The release also
 publishes `validation-report.json` and `SHA256SUMS`; every asset carries a GitHub
 build-provenance attestation from `data-release.yml`. `SHA256SUMS` is a convenience, not an
 installation prerequisite: installation trusts only the independently pinned digests.
-It supersedes `data-clinpgx-core-cfde21bfec473b35` (453,102 records, archives of 2026-09-05).
+It supersedes `data-clinpgx-core-d91c0c4082f14706` (624,516 records, archives of 2026-11-05).
 
 The release preserves the source archives' notices and records the publisher-policy
 discrepancy. The owner's 2026-11-12 authorization covers distribution of this new bundle;

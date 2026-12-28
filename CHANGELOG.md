@@ -7,10 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.1.29] - 2026-12-23
+## [0.1.29] - 2026-12-28
 
 ### Fixed
 
+- Slim the advertised `shape` JSON Schema on `search_records` and `get_related_records` to a flat `object | null` property and publish the full machine-readable `shaping_contract` under `get_server_capabilities` (#81, Fixes #56).
 - Limit the content cache to half of its filesystem. The deployed 64 MiB tmpfs could fill below the configured 512 MiB maximum, after which live reads failed as `internal` and expired entries could no longer be deleted.
 - Report a full cache filesystem as `rate_limited` (`content_capacity`) instead of `internal`.
 - Keep at most 16 MiB of source bytes decoded in memory. The former bound, the 512 MiB disk cache maximum, could exceed the container memory limit.
@@ -18,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Pin attested data release `data-clinpgx-core-8e39f57484efde75` (15 datasets, 625,820 records, 701 source members, 3,189,676 memberships, schema `1.0.0`; snapshot `sha256:92c85d98…`, runtime-v1 `sha256:46c5ff58…`, manifest `8e30047d…`, artifact `1471b6f6…`, 244,804,233 bytes).
+- Adopt Deploy Contract Standard v1 in `docker/docker-compose.npm.yml` (merge `docker-compose.npm.data.yml` into one standalone file, literal `name: clinpgx-link`, `GF_IMAGE` with `CLINPGX_LINK_IMAGE` fallback, drop single-service internal network).
 - Adopt `genefoundry-core` 0.2.1 (installed from a commit-pinned URL), refresh the locked dependencies and bump `github/codeql-action` to v4.39.6.
 
 ## [0.1.28] - 2026-12-03
