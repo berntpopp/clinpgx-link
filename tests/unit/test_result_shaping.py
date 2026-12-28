@@ -233,25 +233,57 @@ async def test_cursor_pages_the_shaped_order_and_is_bound_to_the_shape(client):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "shape",
-    [
+    "tool_and_base", [("get_related_records", PAIR), ("search_records", SEARCH)]
+)
+async def test_unknown_or_oversized_shape_is_named_invalid_input(client, tool_and_base):
+    tool, base = tool_and_base
+    invalid_shapes = [
+        "score",
         {"sort": "evil/path"},
         {"filter": {"__proto__": ["x"]}},
         {"fields": ["notAKey"]},
         {"facet": "score", "extra": 1},
         {"filter": {"score": []}},
         {"filter": {"types": ["x"] * 21}},
+        {"filter": {"id": ["1"], "name": ["a"], "score": [1], "source": ["s"], "types": ["t"]}},
+        {"filter": {"id": ["x" * 129]}},
         {"fields": ["id"] * 13},
         {"order": "sideways"},
-    ],
-)
-async def test_unknown_or_oversized_shape_is_named_invalid_input(client, shape):
-    payload = await _call(client, "get_related_records", {**PAIR, "shape": shape})
-    assert payload["success"] is False
-    assert payload["error_code"] == "invalid_input"
-    assert payload["field"] == "shape"
-    assert payload["subtype"] == "shape_invalid"
-    assert "ShapeKey" in payload["message"]
+    ]
+    for shape in invalid_shapes:
+        payload = await _call(client, tool, {**base, "shape": shape})
+        assert payload["success"] is False, shape
+        assert payload["error_code"] == "invalid_input", shape
+        assert payload["field"] == "shape", shape
+        assert payload["subtype"] == "shape_invalid", shape
+        assert "ShapeKey" in payload["message"], shape
+        assert "get_server_capabilities" in payload["message"], shape
+
+
+@pytest.mark.asyncio
+async def test_shape_schema_is_slim_and_documented_in_capabilities(client):
+    """Issue #56: omit Shape/$defs from tools/list and publish full contract in capabilities."""
+    from clinpgx_link.mcp.result_shaping import Shape, ShapeKey
+
+    tools = {t.name: t for t in await client.list_tools()}
+    for name in ("search_records", "get_related_records"):
+        tool = tools[name]
+        schema = tool.input_schema
+        assert "$defs" not in schema
+        shape_prop = schema["properties"]["shape"]
+        assert shape_prop["default"] is None
+        assert {"type": "object"} in shape_prop["anyOf"]
+        assert {"type": "null"} in shape_prop["anyOf"]
+        assert "get_server_capabilities" in shape_prop["description"]
+        assert shape_prop["examples"]
+        serialized = json.dumps(tool.model_dump(mode="json", exclude_none=True))
+        assert len(serialized) // 4 <= 950, (name, len(serialized), len(serialized) // 4)
+
+    caps = (await client.call_tool("get_server_capabilities", {})).structured_content["result"]
+    contract = caps["shaping_contract"]
+    assert contract["applies_to"] == ["search_records", "get_related_records"]
+    assert contract["keys"] == [key.value for key in ShapeKey]
+    assert contract["schema"] == Shape.model_json_schema()
 
 
 @pytest.mark.asyncio

@@ -30,6 +30,7 @@ from clinpgx_link.mcp.envelope import MAX_ENVELOPE_BYTES, error_result, success_
 from clinpgx_link.mcp.middleware import BoundaryGuard, install_method_not_found_guard
 from clinpgx_link.mcp.record_tools import register_record_tools
 from clinpgx_link.mcp.relationship_contracts import relationship_capabilities_payload
+from clinpgx_link.mcp.result_shaping import shaping_capabilities_payload
 from clinpgx_link.mcp.schema_tools import register_schema_tool
 from clinpgx_link.mcp.search_contracts import (
     api_filter_choices,
@@ -180,7 +181,7 @@ def create_mcp(
             Field(description="Response detail mode; full expands shared API-row defaults."),
         ] = "compact",
     ) -> ToolResult:
-        """ClinPGx calling contract and server capabilities: valid search filter keys and values per entity_type, source routing (api/website/download), relationship modes and result types, response_mode rules, numeric detail ids. Call when unsure how to ask or when an error names it; non-full modes use api_contract_defaults, full expands every API row."""
+        """ClinPGx calling contract and server capabilities: valid search filter keys and values per entity_type, source routing (api/website/download), relationship modes and result types, response_mode rules, numeric detail ids, result shaping keys. Call when unsure how to ask or when an error names it; non-full modes use api_contract_defaults, full expands every API row."""
         names = [tool.name for tool in await server.list_tools()]
         now = datetime.now(UTC).isoformat()
         source = SourceInfo(
@@ -204,6 +205,7 @@ def create_mcp(
                 "coverage_status": "implementation_in_progress",
                 "search_contracts": search_contracts,
                 "relationship_contract": relationship_capabilities_payload(),
+                "shaping_contract": shaping_capabilities_payload(),
                 "detail_identifier_contracts": detail_identifier_capabilities(api_filter_choices),
                 "response_mode_contract": (
                     "minimal|compact|standard project verified fields per family; rows of "
