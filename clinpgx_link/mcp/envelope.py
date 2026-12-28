@@ -309,9 +309,9 @@ def error_result(
         ),
         "shape_invalid": (
             "shape is outside its contract: every key (filter keys, sort, fields, facet) must be "
-            "one of the ShapeKey values enumerated in this tool's input schema; filter takes 1-4 "
-            "keys with 1-20 values each; fields takes 1-12 keys; order is asc or desc; no other "
-            "properties. Use facet to discover a key's upstream values.",
+            "one of the ShapeKey values listed in get_server_capabilities (shaping_contract); "
+            "filter takes 1-4 keys with 1-20 values each; fields takes 1-12 keys; order is asc or "
+            "desc; no other properties. Use facet to discover a key's upstream values.",
             None,
         ),
         "shape_requires_api_rows": (

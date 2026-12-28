@@ -12,7 +12,7 @@ from collections import Counter
 from enum import StrEnum
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, WithJsonSchema
 from pydantic.json_schema import SkipJsonSchema
 
 from clinpgx_link.exceptions import InvalidInputError
@@ -87,18 +87,38 @@ class Shape(BaseModel):
         return [op for op in ("filter", "sort", "fields", "facet") if getattr(self, op)]
 
 
-# Nullable on the wire: proxies fill the advertised `default: null` and send it explicitly.
+# Flat object|null in tools/list to keep pinned listings within budget (issue #56);
+# full Shape / ShapeKey validation still runs at the boundary and is published in capabilities.
 ShapeArg = Annotated[
     Shape | None,
-    Field(
-        description=(
-            "API only: shapes all fetched rows, not one page. filter: AND across keys, "
-            "OR within; dicts match term/name, lists any item; case-insensitive. sort: stable, "
-            "missing last. fields: projection. facet: counts; see _meta.shaping."
-        ),
-        examples=[{"filter": {"levelOfEvidence": ["1A"]}, "sort": "score"}],
+    WithJsonSchema(
+        {
+            "anyOf": [{"type": "object"}, {"type": "null"}],
+            "default": None,
+            "description": (
+                "API only: shape all fetched rows ({filter, sort, order, fields, facet}); "
+                "allowed ShapeKey keys and limits in get_server_capabilities."
+            ),
+            "examples": [{"filter": {"levelOfEvidence": ["1A"]}, "sort": "score"}],
+        }
     ),
 ]
+
+
+def shaping_capabilities_payload() -> dict[str, Any]:
+    """Machine-readable contract for the opt-in ``shape`` argument."""
+    return {
+        "applies_to": ["search_records", "get_related_records"],
+        "scope": "whole_retained_upstream_response",
+        "source_requirement": "api",
+        "keys": [key.value for key in ShapeKey],
+        "schema": Shape.model_json_schema(),
+        "semantics": (
+            "filter: AND across keys, OR within; dicts match term/name/symbol/displayName/id, "
+            "lists match any item; case-insensitive. sort: stable, missing last (order: asc|desc). "
+            "fields: top-level key projection. facet: top-25 counts in _meta.shaping."
+        ),
+    }
 
 
 def require_api_rows(shape: Shape | None) -> None:
@@ -186,4 +206,11 @@ def shape_rows(
     return order, tuple(shape.fields) if shape.fields else None, meta
 
 
-__all__ = ["Shape", "ShapeArg", "ShapeKey", "require_api_rows", "shape_rows"]
+__all__ = [
+    "Shape",
+    "ShapeArg",
+    "ShapeKey",
+    "require_api_rows",
+    "shape_rows",
+    "shaping_capabilities_payload",
+]

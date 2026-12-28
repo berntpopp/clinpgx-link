@@ -25,6 +25,7 @@ from clinpgx_link.exceptions import (
 )
 from clinpgx_link.mcp.admission import Admission, route_pool
 from clinpgx_link.mcp.envelope import REQUEST_ID, error_result, wire_result
+from clinpgx_link.mcp.result_shaping import Shape
 
 
 class BoundaryGuard(Middleware):
@@ -122,6 +123,17 @@ class BoundaryGuard(Middleware):
                         subtype="shape_invalid" if field == "shape" else None,
                     )
                 )
+            if "shape" in properties and arguments.get("shape") is not None:
+                try:
+                    Shape.model_validate(arguments["shape"])
+                except ValidationError:
+                    return error_result(
+                        InvalidInputError(
+                            "Invalid tool arguments.",
+                            field="shape",
+                            subtype="shape_invalid",
+                        )
+                    )
             try:
                 result = await self.admission.run(
                     route_pool(tool.name, arguments), lambda: call_next(context)
