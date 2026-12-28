@@ -13,16 +13,14 @@ _ROOT = Path(__file__).resolve().parents[2]
 _FILES = [
     "-f",
     "docker/docker-compose.npm.yml",
-    "-f",
-    "docker/docker-compose.npm.data.yml",
 ]
 _RELEASE_FILES = ["-f", "docker/docker-compose.release.yml"]
 _EXPECTED_ENV = {
-    "CLINPGX_EXPECTED_SNAPSHOT": "sha256:1567392b98f425e8442fa1cef244f544107b76c166c9e6a29538b1bf4e7d56ac",
-    "CLINPGX_EXPECTED_RELEASE_TAG": "data-clinpgx-core-d91c0c4082f14706",
-    "CLINPGX_EXPECTED_RUNTIME_DIGEST": "sha256:f04d50edcd7c8d0310c5b87c3a177fc1a44da249ae677707d5c77e7275ff8fc4",
-    "CLINPGX_RELEASE_MANIFEST_SHA256": "2db0287d6edf47368fd5833670026cd1264e80f5d23ce82c5dfc262406e5a351",
-    "CLINPGX_RELEASE_ARTIFACT_SHA256": "6b2fdb4a6b4a975de8c7cd58c17a99c5e96c8bc42c088c2393c5b037a6431446",
+    "CLINPGX_EXPECTED_SNAPSHOT": "sha256:92c85d9827568a9dfbdd93aa4276919a1ca4f630b84d938211e48bec96d2e0e5",
+    "CLINPGX_EXPECTED_RELEASE_TAG": "data-clinpgx-core-8e39f57484efde75",
+    "CLINPGX_EXPECTED_RUNTIME_DIGEST": "sha256:46c5ff5860bc5ac2b888ba0f41650812213a4a4dac9543a509ceb177e1b3713a",
+    "CLINPGX_RELEASE_MANIFEST_SHA256": "8e30047da1b4462e43f8a41ca985fe329a84810e066cf56655fc6e72becefebc",
+    "CLINPGX_RELEASE_ARTIFACT_SHA256": "1471b6f6cc2fd79fce1b13e6763245d27de8738bff93f2cbcbba5773900e60a8",
 }
 
 
@@ -181,7 +179,7 @@ def test_deployed_stack_is_hardened_and_installs_before_read_only_app() -> None:
     assert init_data.get("read_only", False) is False
     assert seed["source"] == "/srv/genefoundry/clinpgx-seed"
     assert seed["read_only"] is True
-    assert "create_host_path: false" in (_ROOT / "docker/docker-compose.npm.data.yml").read_text()
+    assert "create_host_path: false" in (_ROOT / "docker/docker-compose.npm.yml").read_text()
     assert rendered["volumes"]["clinpgx_data"] == {
         "name": env["CLINPGX_DATA_VOLUME"],
         "external": True,
@@ -194,7 +192,6 @@ def test_release_contract_matches_the_actual_deployed_seed_and_sidecar() -> None
     assert service["compose_files"] == ["docker/docker-compose.release.yml"]
     assert service["deployed_compose_files"] == [
         "docker/docker-compose.npm.yml",
-        "docker/docker-compose.npm.data.yml",
     ]
     assert service["deployed_seed_binds"] == ["/release-input"]
     assert service["deployed_sidecars"] == []

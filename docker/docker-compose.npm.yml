@@ -1,24 +1,44 @@
-# Nginx Proxy Manager deployment overlay for clinpgx-link.
+# Nginx Proxy Manager deployment overlay for clinpgx-link (Deploy Contract Standard v1).
 #
-#   docker compose -f docker/docker-compose.npm.yml --env-file .env.docker up -d --build
-name: clinpgx-link-npm
+# Standalone deployed stack (C1): installs the exact controller-reviewed release bundle
+# offline from /srv/genefoundry/clinpgx-seed into an external volume before starting the
+# read-only application container. Both services run the same pinned image digest.
+#
+#   docker compose -f docker/docker-compose.npm.yml --env-file .env.docker up -d
+name: clinpgx-link
 
 services:
   clinpgx_link:
-    image: ${CLINPGX_LINK_IMAGE:?Set CLINPGX_LINK_IMAGE to ghcr.io/berntpopp/clinpgx-link@sha256:<digest>}
+    # C3: one fleet-wide image variable; CLINPGX_LINK_IMAGE stays a fallback for one release.
+    # No `:?` in the fallback (Compose evaluates a nested `:?` even when GF_IMAGE is set);
+    # with neither set the image is empty and every Compose command fails.
+    image: ${GF_IMAGE:-${CLINPGX_LINK_IMAGE}}
     pull_policy: missing
     container_name: clinpgx-link-npm
     expose:
       - "8000"
     environment:
-      - CLINPGX_MCP_HOST=0.0.0.0
-      - CLINPGX_MCP_PORT=8000
-      - CLINPGX_MCP_PATH=/mcp
-      - 'CLINPGX_ALLOWED_HOSTS=["localhost","127.0.0.1","::1","clinpgx-link.genefoundry.org","clinpgx-link-npm"]'
-      - 'CLINPGX_ALLOWED_ORIGINS=["https://clinpgx-link.genefoundry.org"]'
-      - CLINPGX_LOG_LEVEL=${LOG_LEVEL_API:-INFO}
-      - CLINPGX_LOG_FORMAT=json
-      - CLINPGX_RUNTIME_MODE=production
+      CLINPGX_MCP_HOST: 0.0.0.0
+      CLINPGX_MCP_PORT: "8000"
+      CLINPGX_MCP_PATH: /mcp
+      CLINPGX_ALLOWED_HOSTS: '["localhost","127.0.0.1","::1","clinpgx-link.genefoundry.org","clinpgx-link-npm"]'
+      CLINPGX_ALLOWED_ORIGINS: '["https://clinpgx-link.genefoundry.org"]'
+      CLINPGX_LOG_LEVEL: ${LOG_LEVEL_API:-INFO}
+      CLINPGX_LOG_FORMAT: json
+      CLINPGX_RUNTIME_MODE: production
+      CLINPGX_DATA_ROOT: /data
+      CLINPGX_SNAPSHOT_PATH: /data/current/clinpgx.sqlite
+      CLINPGX_EXPECTED_SNAPSHOT: ${CLINPGX_EXPECTED_SNAPSHOT:?Pin the immutable SQLite snapshot identity}
+      CLINPGX_EXPECTED_RELEASE_TAG: ${CLINPGX_EXPECTED_RELEASE_TAG:?Pin the immutable data release tag}
+      CLINPGX_EXPECTED_RUNTIME_DIGEST: ${CLINPGX_EXPECTED_RUNTIME_DIGEST:?Pin the runtime-v1 identity digest}
+    volumes:
+      - type: volume
+        source: clinpgx_data
+        target: /data
+        read_only: true
+    depends_on:
+      clinpgx_data_init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "curl", "-fsS", "-H", "Host: localhost", "http://127.0.0.1:8000/health"]
       interval: 30s
@@ -30,8 +50,8 @@ services:
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=64m,mode=1777
+    # C6: single networked service joins only the external proxy network (init is network_mode: none).
     networks:
-      - clinpgx_link_internal_net
       - npm_proxy_network
     deploy:
       resources:
@@ -55,10 +75,59 @@ services:
     pids_limit: 256
     init: true
 
+  clinpgx_data_init:
+    image: ${GF_IMAGE:-${CLINPGX_LINK_IMAGE}}
+    pull_policy: missing
+    user: "999:999"
+    entrypoint: ["clinpgx-link", "data", "install"]
+    command:
+      - --manifest
+      - /release-input/data-release-manifest.json
+      - --manifest-sha256
+      - ${CLINPGX_RELEASE_MANIFEST_SHA256:?Pin the immutable data manifest bytes}
+      - --artifact
+      - /release-input/clinpgx-core.tar.zst
+      - --data-root
+      - /data
+    environment:
+      CLINPGX_EXPECTED_SNAPSHOT: ${CLINPGX_EXPECTED_SNAPSHOT:?Pin the immutable SQLite snapshot identity}
+      CLINPGX_EXPECTED_RELEASE_TAG: ${CLINPGX_EXPECTED_RELEASE_TAG:?Pin the immutable data release tag}
+      CLINPGX_EXPECTED_RUNTIME_DIGEST: ${CLINPGX_EXPECTED_RUNTIME_DIGEST:?Pin the runtime-v1 identity digest}
+      CLINPGX_RELEASE_MANIFEST_SHA256: ${CLINPGX_RELEASE_MANIFEST_SHA256:?Pin the immutable data manifest bytes}
+      CLINPGX_RELEASE_ARTIFACT_SHA256: ${CLINPGX_RELEASE_ARTIFACT_SHA256:?Pin the compressed artifact bytes}
+    volumes:
+      - type: volume
+        source: clinpgx_data
+        target: /data
+      - type: bind
+        source: /srv/genefoundry/clinpgx-seed
+        target: /release-input
+        read_only: true
+        bind:
+          create_host_path: false
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 256
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+          cpus: "1.0"
+          pids: 256
+    restart: "no"
+
+volumes:
+  clinpgx_data:
+    external: true
+    name: ${GF_DATA_VOLUME:-${CLINPGX_DATA_VOLUME:-clinpgx-data-core-d91c0c4082f14706-20261119}}
+
 networks:
-  clinpgx_link_internal_net:
-    driver: bridge
-    name: clinpgx_link_internal_net
   npm_proxy_network:
     external: true
     name: ${NPM_SHARED_NETWORK_NAME:-npm_default}
